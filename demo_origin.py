@@ -1,0 +1,43 @@
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import sys
+import time
+
+
+class DemoHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path == "/stream":
+            first = b"first chunk\n"
+            second = b"second chunk\n"
+            print("origin: downloading /stream", flush=True)
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain")
+            self.send_header("Content-Length", str(len(first) + len(second)))
+            self.end_headers()
+            self.wfile.write(first)
+            self.wfile.flush()
+            time.sleep(5)
+            self.wfile.write(second)
+            return
+
+        if self.path == "/slow":
+            print("origin: /slow started, waiting 5 seconds", flush=True)
+            time.sleep(5)
+            body = b"slow response\n"
+        elif self.path == "/fast":
+            body = b"fast response\n"
+        else:
+            self.send_error(404)
+            return
+
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+if __name__ == "__main__":
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else 9000
+    with ThreadingHTTPServer(("127.0.0.1", port), DemoHandler) as server:
+        print(f"Demo server listening on 127.0.0.1:{port}", flush=True)
+        server.serve_forever()
